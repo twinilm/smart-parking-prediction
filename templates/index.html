@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Parking Prediction</title>
+
+    <style>
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            text-align: center;
+            min-height: 100vh;
+            margin: 0;
+            padding-top: 40px;
+            overflow-x: hidden;
+            position: relative;
+
+            background:
+                radial-gradient(circle at 20% 20%, rgba(0,255,255,0.15), transparent 25%),
+                radial-gradient(circle at 80% 30%, rgba(0,120,255,0.20), transparent 30%),
+                radial-gradient(circle at 50% 80%, rgba(128,0,255,0.15), transparent 25%),
+                linear-gradient(
+                    135deg,
+                    #050816 0%,
+                    #0a1026 25%,
+                    #111827 50%,
+                    #0b1220 75%,
+                    #050816 100%
+                );
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            background: rgba(0,255,255,0.15);
+            filter: blur(120px);
+            left: 10%;
+            top: 15%;
+            z-index: -1;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            width: 400px;
+            height: 400px;
+            background: rgba(128,0,255,0.15);
+            filter: blur(120px);
+            right: 10%;
+            bottom: 10%;
+            z-index: -1;
+        }
+
+        .container {
+            background: rgba(255,255,255,0.08);
+
+            width: 500px;
+            margin: auto;
+            padding: 35px;
+
+            border-radius: 25px;
+
+            backdrop-filter: blur(20px);
+
+            border: 1px solid rgba(255,255,255,0.15);
+
+            box-shadow:
+                0 30px 60px rgba(0,0,0,0.5),
+                0 0 30px rgba(0,150,255,0.2),
+                inset 0 1px 1px rgba(255,255,255,0.2);
+
+            transform:
+                perspective(1200px)
+                rotateX(8deg);
+
+            transition: all 0.4s ease;
+
+            color: white;
+        }
+
+        .container:hover {
+            transform:
+                perspective(1200px)
+                rotateX(0deg)
+                translateY(-8px);
+
+            box-shadow:
+                0 40px 80px rgba(0,0,0,0.6),
+                0 0 40px rgba(0,150,255,0.4);
+        }
+
+        h1 {
+            color: white;
+            font-size: 34px;
+            margin-bottom: 25px;
+
+            text-shadow:
+                0 0 10px rgba(0,255,255,0.6),
+                0 0 20px rgba(0,120,255,0.4);
+        }
+
+        label {
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 8px;
+        }
+
+        input,
+        select {
+            width: 90%;
+            padding: 12px;
+            margin: 10px;
+
+            border-radius: 12px;
+
+            border: 1px solid rgba(255,255,255,0.2);
+
+            background: rgba(255,255,255,0.15);
+
+            color: white;
+
+            box-shadow:
+                inset 0 2px 5px rgba(0,0,0,0.4),
+                0 4px 10px rgba(0,0,0,0.2);
+
+            font-size: 16px;
+        }
+
+        button {
+            padding: 14px 28px;
+
+            border: none;
+            border-radius: 12px;
+
+            background: linear-gradient(
+                180deg,
+                #28c6ff,
+                #007bff
+            );
+
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+
+            cursor: pointer;
+
+            box-shadow:
+                0 8px 0 #0056b3,
+                0 15px 25px rgba(0,123,255,0.4);
+
+            transition: all 0.2s;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+
+            box-shadow:
+                0 10px 0 #0056b3,
+                0 20px 30px rgba(0,123,255,0.6);
+        }
+
+        button:active {
+            transform: translateY(6px);
+
+            box-shadow:
+                0 2px 0 #0056b3,
+                0 5px 10px rgba(0,123,255,0.3);
+        }
+
+        #result {
+            margin-top: 25px;
+            padding: 15px;
+
+            border-radius: 15px;
+
+            background: rgba(255,255,255,0.08);
+
+            color: white;
+
+            backdrop-filter: blur(15px);
+
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🚗 Smart Parking Prediction</h1>
+
+    <label>Parking Capacity</label>
+    <input type="number" id="capacity" placeholder="Enter Capacity">
+
+    <label>Hour (0-23)</label>
+    <input type="number" id="hour" min="0" max="23" placeholder="Enter Hour">
+
+    <label>Select Day</label>
+
+    <select id="day">
+        <option value="0">Monday</option>
+        <option value="1">Tuesday</option>
+        <option value="2">Wednesday</option>
+        <option value="3">Thursday</option>
+        <option value="4">Friday</option>
+        <option value="5">Saturday</option>
+        <option value="6">Sunday</option>
+    </select>
+
+    <br>
+
+    <button onclick="predict()">
+        Predict Parking Slots
+    </button>
+
+    <div id="result"></div>
+
+</div>
+
+<script>
+
+async function predict() {
+
+    let capacity = document.getElementById("capacity").value;
+    let hour = document.getElementById("hour").value;
+    let day = document.getElementById("day").value;
+
+    if(capacity === "" || hour === "") {
+        alert("Please enter Capacity and Hour");
+        return;
+    }
+
+    let response = await fetch(
+        `/predict?capacity=${capacity}&hour=${hour}&day=${day}`
+    );
+
+    let data = await response.json();
+    if (!response.ok) {
+    document.getElementById("result").textContent =
+        data.error || "Prediction failed";
+    return;
+}
+
+    let color = "green";
+
+    if(data.status === "Moderate")
+        color = "orange";
+
+    if(data.status === "Nearly Full")
+        color = "red";
+
+    let now = new Date();
+
+    document.getElementById("result").innerHTML =
+    `
+    Predicted Occupancy: ${data.predicted_occupancy.toFixed(2)}
+    <br><br>
+
+    Available Slots: ${data.available_slots.toFixed(2)}
+    <br><br>
+
+    <span style="
+    color:white;
+    background:${color};
+    padding:8px 15px;
+    border-radius:8px;
+    font-weight:bold;
+    ">
+    Parking Status: ${data.status}
+    </span>
+
+    <br><br>
+
+    Prediction Time: ${now.toLocaleString()}
+    `;
+}
+
+</script>
+
+</body>
+</html>

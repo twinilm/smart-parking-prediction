@@ -1,0 +1,7 @@
+@'
+Flask
+pandas
+numpy
+scikit-learn
+joblib
+'@ | Set-Content -Encoding ascii requirements.txt
