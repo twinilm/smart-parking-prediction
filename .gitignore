@@ -8,3 +8,5 @@ __pycache__/
 .vscode/
 *.log
 '@ | Set-Content -Encoding ascii .gitignoreparking.csv
+
+parking.csv
